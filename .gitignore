@@ -1,0 +1,67 @@
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Secrets & credentials
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*token*
+huggingface_token*
+.huggingface/
+
+# Datasets & extracted images (never commit Kvasir-VQA data)
+data/
+gastro_data/
+*/gastro_data/
+datasets/
+*.parquet
+*.arrow
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.tiff
+*.webp
+images/
+splits/
+manifests/
+
+# Model checkpoints & training artifacts
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+logs/
+runs/
+wandb/
+mlruns/
+
+# Cache & OS files
+.cache/
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
