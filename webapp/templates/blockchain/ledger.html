@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Blockchain Ledger — Blockchain Gastro AI{% endblock %}
+{% block page_title %}Clinical Integrity Blockchain &amp; Traceable Access Ledger{% endblock %}
+{% block page_subtitle %}SHA-256 chained audit blocks, HMAC verification, and tamper detection{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div>
+      <div class="kpi-label">Ledger Integrity Status</div>
+      <div style="margin-top:6px;display:flex;gap:10px;align-items:center;">
+        {% if verification.is_valid %}
+          <span class="badge badge-ok">VERIFIED ({{ verification.total_blocks }} Blocks, {{ verification.verified_records }} Clinical Records)</span>
+        {% else %}
+          <span class="badge badge-danger">TAMPER DETECTED ({{ verification.issues|length }} Issues)</span>
+        {% endif %}
+      </div>
+    </div>
+    <button
+      id="verify-chain-btn"
+      type="button"
+      class="btn btn-primary"
+      data-verify-url="{% url 'blockchain:api_verify' %}"
+      data-csrf="{{ csrf_token }}"
+    >
+      Verify Entire Ledger &amp; File Integrity
+    </button>
+  </div>
+  <div id="verify-result-banner" style="display:none;margin-top:14px;"></div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h2>Immutable Block Explorer (Latest First)</h2>
+    <span class="badge badge-info">SHA-256 + HMAC-SHA256</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Block #</th>
+          <th>Timestamp (UTC)</th>
+          <th>Event Type</th>
+          <th>Actor</th>
+          <th>Case</th>
+          <th>Previous Hash</th>
+          <th>Block Hash</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for block in blocks %}
+        <tr>
+          <td class="mono"><strong>#{{ block.index }}</strong></td>
+          <td class="mono">{{ block.timestamp_iso|truncatechars:20 }}</td>
+          <td><span class="badge badge-info">{{ block.event_type }}</span></td>
+          <td>{{ block.actor_username }}</td>
+          <td>
+            {% if block.record %}
+              <a href="{% url 'diagnosis:record_detail' block.record.id %}">{{ block.record.case_code }}</a>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="mono" title="{{ block.previous_hash }}">{{ block.previous_hash|truncatechars:18 }}</td>
+          <td class="mono" title="{{ block.block_hash }}">{{ block.block_hash|truncatechars:18 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>System-Wide Traceable Access Management Log</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Resource</th>
+          <th>Record / ID</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in access_logs %}
+        <tr>
+          <td>{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ log.actor_username }}</td>
+          <td><span class="badge badge-neutral">{{ log.action }}</span></td>
+          <td>{{ log.resource_type }}</td>
+          <td class="mono">
+            {% if log.record %}
+              <a href="{% url 'diagnosis:record_detail' log.record.id %}">{{ log.record.case_code }}</a>
+            {% else %}
+              {{ log.resource_id|truncatechars:16 }}
+            {% endif %}
+          </td>
+          <td class="mono">{{ log.ip_address|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No access log entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
