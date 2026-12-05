@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ record.case_code }} — Blockchain Gastro AI{% endblock %}
+{% block page_title %}Case {{ record.case_code }}{% endblock %}
+{% block page_subtitle %}Patient Ref: {{ record.patient_ref }} &bull; Created {{ record.created_at|date:"Y-m-d H:i" }} UTC{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+  <div style="display:flex;gap:10px;align-items:center;">
+    {% if record_check.is_valid %}
+      <span class="badge badge-ok">Blockchain &amp; File Integrity Verified</span>
+    {% else %}
+      <span class="badge badge-danger">Tamper / Integrity Warning: {{ record_check.errors|join:"; " }}</span>
+    {% endif %}
+    <span class="badge badge-info">Block #{{ record.blockchain_block_index|default:"—" }}</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{% url 'diagnosis:record_export' record.id %}" class="btn btn-secondary btn-sm">Export Verifiable JSON</a>
+    <a href="{% url 'diagnosis:records_list' %}" class="btn btn-secondary btn-sm">Back to Records</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Endoscopic Image &amp; Grad-CAM</h2>
+      <span class="badge badge-neutral">{{ record.image_metadata.original_width }}&times;{{ record.image_metadata.original_height }}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;text-align:center;">
+      <div>
+        <div class="kpi-label" style="margin-bottom:6px;">Original Frame</div>
+        <img src="{{ record.image.url }}" class="preview-img" alt="Endoscopic image for {{ record.case_code }}">
+      </div>
+      {% if record.gradcam_image %}
+      <div>
+        <div class="kpi-label" style="margin-bottom:6px;">Grad-CAM Attention</div>
+        <img src="{{ record.gradcam_image.url }}" class="preview-img" alt="Grad-CAM heatmap for {{ record.case_code }}">
+      </div>
+      {% endif %}
+    </div>
+    <div class="mono" style="margin-top:14px;padding:10px;background:#f8fafc;border-radius:8px;word-break:break-all;">
+      <strong>Image SHA-256:</strong> {{ record.image_sha256 }}<br>
+      <strong>Latest Block Hash:</strong> {{ record.blockchain_tx_hash }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>AI Classification Breakdown</h2>
+      <span class="badge badge-info">{{ record.architecture }}</span>
+    </div>
+    <div class="kpi-label">Predicted Class</div>
+    <div class="kpi-value" style="font-size:24px;">{{ record.predicted_class }}</div>
+    <div class="kpi-sub" style="margin-bottom:16px;">
+      Softmax Confidence: <strong>{{ record.confidence|floatformat:4 }}</strong>
+      {% if record.review_status == 'overridden' %}
+        &bull; Clinician Override: <strong>{{ record.clinician_override_class }}</strong>
+      {% endif %}
+    </div>
+
+    {% for cls_name, prob in sorted_probs %}
+      <div class="prob-row">
+        <div class="prob-header">
+          <span>{{ cls_name }}</span>
+          <span>{% widthratio prob 1 100 %}% ({{ prob|floatformat:4 }})</span>
+        </div>
+        <div class="prob-track">
+          <div class="prob-fill" style="width:{% widthratio prob 1 100 %}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+
+    {% if user.can_review_clinical %}
+    <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">
+    <h3 style="margin:0 0 12px;font-size:15px;">Clinician Review &amp; Ledger Sign-Off</h3>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="{{ review_form.review_status.id_for_label }}">Review Decision</label>
+        {{ review_form.review_status }}
+      </div>
+      <div class="form-group">
+        <label for="{{ review_form.clinician_override_class.id_for_label }}">Override Class (if overriding)</label>
+        {{ review_form.clinician_override_class }}
+      </div>
+      <div class="form-group">
+        <label for="{{ review_form.clinical_notes.id_for_label }}">Clinical Notes</label>
+        {{ review_form.clinical_notes }}
+      </div>
+      <button type="submit" class="btn btn-primary">Save Review &amp; Append Blockchain Block</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2>Blockchain History for {{ record.case_code }}</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Block</th><th>Event</th><th>Actor</th><th>Block Hash</th></tr></thead>
+        <tbody>
+          {% for b in ledger_blocks %}
+          <tr>
+            <td class="mono">#{{ b.index }}</td>
+            <td><span class="badge badge-neutral">{{ b.event_type }}</span></td>
+            <td>{{ b.actor_username }}</td>
+            <td class="mono">{{ b.block_hash|truncatechars:22 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Traceable Access Audit Log</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time (UTC)</th><th>User</th><th>Action</th><th>IP</th></tr></thead>
+        <tbody>
+          {% for log in access_logs %}
+          <tr>
+            <td>{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+            <td>{{ log.actor_username }}</td>
+            <td><span class="badge badge-neutral">{{ log.action }}</span></td>
+            <td class="mono">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">No access logs yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
