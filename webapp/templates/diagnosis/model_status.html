@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Model & Colab Checkpoint — Blockchain Gastro AI{% endblock %}
+{% block page_title %}Model &amp; Google Colab Checkpoint Manager{% endblock %}
+{% block page_subtitle %}Load your trained EfficientNet-B0 checkpoint (.pt) and inspect Colab training history{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Runtime &amp; Checkpoint Status</h2>
+      {% if model_status.checkpoint_loaded %}
+        <span class="badge badge-ok">Ready for Inference</span>
+      {% else %}
+        <span class="badge badge-warn">Not Loaded</span>
+      {% endif %}
+    </div>
+
+    <p><strong>PyTorch Available:</strong> {{ model_status.torch_available }} {% if model_status.torch_version %}({{ model_status.torch_version }}){% endif %}</p>
+    <p><strong>Compute Device:</strong> {{ model_status.device_info.device|upper }} {% if model_status.device_info.gpu_name %}— {{ model_status.device_info.gpu_name }}{% endif %}</p>
+    <p><strong>Architecture:</strong> <code>{{ model_status.architecture }}</code></p>
+    <p><strong>Classes:</strong> {{ model_status.target_classes|join:", " }}</p>
+    <p><strong>Input Resolution:</strong> {{ model_status.image_size }}&times;{{ model_status.image_size }} RGB</p>
+    <p><strong>Active Checkpoint Path:</strong> <span class="mono">{{ model_status.checkpoint_path|default:"None found" }}</span></p>
+    {% if model_status.checkpoint_sha256 %}
+      <p style="word-break:break-all;"><strong>Checkpoint SHA-256:</strong> <span class="mono">{{ model_status.checkpoint_sha256 }}</span></p>
+    {% endif %}
+
+    {% if val_metrics %}
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;">
+      <h3 style="margin:0 0 8px;font-size:15px;">Best Validation Metrics (from Colab Checkpoint)</h3>
+      <div class="kpi-grid" style="margin-bottom:0;">
+        <div class="kpi-card">
+          <div class="kpi-label">Best Epoch</div>
+          <div class="kpi-value" style="font-size:22px;">{{ val_metrics.best_epoch|default:"—" }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Val Accuracy</div>
+          <div class="kpi-value" style="font-size:22px;">{{ val_metrics.val_accuracy|floatformat:4|default:"—" }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Val Macro F1</div>
+          <div class="kpi-value" style="font-size:22px;">{{ val_metrics.val_macro_f1|floatformat:4|default:"—" }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Val Loss</div>
+          <div class="kpi-value" style="font-size:22px;">{{ val_metrics.val_loss|floatformat:4|default:"—" }}</div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Upload Colab-Trained Checkpoint</h2>
+      <span class="badge badge-info">.pt / .pth</span>
+    </div>
+    <p style="font-size:13px;color:#475569;">
+      In Google Colab, run this cell after <code>03_model_training.ipynb</code> finishes to download your trained weights:
+    </p>
+    <pre class="mono" style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;overflow-x:auto;font-size:12px;">from google.colab import files
+files.download("/content/checkpoints/best_efficientnet_b0.pt")</pre>
+    <p style="font-size:13px;color:#475569;">
+      Then upload <code>best_efficientnet_b0.pt</code> below, or copy it manually into:
+      <br><code class="mono">{{ model_status.expected_checkpoint_dir }}\{{ model_status.expected_filename }}</code>
+    </p>
+
+    {% if user.can_manage_model %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="{{ upload_form.checkpoint_file.id_for_label }}">{{ upload_form.checkpoint_file.label }}</label>
+          {{ upload_form.checkpoint_file }}
+        </div>
+        <button type="submit" class="btn btn-primary">Validate, Activate &amp; Register On-Chain</button>
+      </form>
+    {% else %}
+      <div class="alert alert-warning">
+        Your current role (<strong>{{ user.get_role_display }}</strong>) cannot upload model weights. Sign in as an AI Researcher or Administrator to upload a checkpoint.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if model_status.history %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2>Colab Training vs. Validation Loss</h2></div>
+    <canvas id="lossChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Colab Training vs. Validation Accuracy</h2></div>
+    <canvas id="accChart" height="200"></canvas>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const history = {{ history_json|safe }};
+  if (!history || !history.train_loss || typeof Chart === "undefined") return;
+  const epochs = history.train_loss.map((_, i) => "Epoch " + (i + 1));
+
+  const lossCtx = document.getElementById("lossChart");
+  if (lossCtx) {
+    new Chart(lossCtx, {
+      type: "line",
+      data: {
+        labels: epochs,
+        datasets: [
+          { label: "Train Loss", data: history.train_loss, borderColor: "#0284c7", tension: 0.25 },
+          { label: "Val Loss", data: history.val_loss || [], borderColor: "#e11d48", tension: 0.25 }
+        ]
+      }
+    });
+  }
+
+  const accCtx = document.getElementById("accChart");
+  if (accCtx) {
+    new Chart(accCtx, {
+      type: "line",
+      data: {
+        labels: epochs,
+        datasets: [
+          { label: "Train Accuracy", data: history.train_acc || history.train_accuracy || [], borderColor: "#0d9488", tension: 0.25 },
+          { label: "Val Accuracy", data: history.val_acc || history.val_accuracy || [], borderColor: "#7c3aed", tension: 0.25 }
+        ]
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}
