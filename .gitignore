@@ -65,3 +65,9 @@ mlruns/
 *.bak
 .DS_Store
 Thumbs.db
+
+# Django local database, media uploads & collected static files
+db.sqlite3
+webapp/db.sqlite3
+webapp/media/
+webapp/staticfiles/
