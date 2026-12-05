@@ -1,0 +1,15 @@
+# Web Framework & Server
+Django>=4.2,<5.2
+gunicorn>=22.0.0
+whitenoise>=6.7.0
+
+# Image Processing & Scientific Computing
+pillow>=10.0.0,<12.0.0
+numpy>=1.24.0,<3.0.0
+
+# Deep Learning Inference (reuses ml-model/src/)
+torch>=2.1.0,<3.0.0
+torchvision>=0.16.0,<1.0.0
+
+# Optional environment configuration
+python-dotenv>=1.0.1
