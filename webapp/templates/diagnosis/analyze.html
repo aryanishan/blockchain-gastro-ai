@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Analyze Endoscopy — Blockchain Gastro AI{% endblock %}
+{% block page_title %}Analyze Endoscopic Image{% endblock %}
+{% block page_subtitle %}Run EfficientNet-B0 4-class inference, Grad-CAM localization, and anchor SHA-256 proof on-chain{% endblock %}
+
+{% block content %}
+{% if not model_status.checkpoint_loaded %}
+<div class="alert alert-warning">
+  <strong>Model Checkpoint Required:</strong> {{ model_status.error }}
+  <a href="{% url 'diagnosis:model_status' %}" style="font-weight:700;margin-left:8px;">Configure Checkpoint &rarr;</a>
+</div>
+{% endif %}
+
+<div id="analyze-error-box" class="alert alert-error" style="display:none;"></div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Upload Endoscopic Frame</h2>
+      <span class="badge badge-info">224&times;224 RGB</span>
+    </div>
+
+    <form id="analyze-form" method="post" action="{% url 'diagnosis:analyze' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="{{ form.patient_ref.id_for_label }}">{{ form.patient_ref.label }}</label>
+        {{ form.patient_ref }}
+      </div>
+
+      <div class="form-group">
+        <label>Endoscopic Image File (JPG, PNG, WEBP)</label>
+        <div id="endoscopy-dropzone" class="dropzone">
+          <div style="font-weight:700;margin-bottom:4px;">Drop endoscopic image here or click to browse</div>
+          <div id="selected-file-name" style="font-size:12px;color:#64748b;">Validated for RGB integrity before inference</div>
+        </div>
+        {{ form.image }}
+      </div>
+
+      <div id="image-preview-box" style="display:none;margin-bottom:16px;text-align:center;">
+        <img id="image-preview-el" class="preview-img" src="#" alt="Selected Endoscopic Frame">
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.clinical_notes.id_for_label }}">{{ form.clinical_notes.label }}</label>
+        {{ form.clinical_notes }}
+      </div>
+
+      <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+        {{ form.generate_gradcam }}
+        <label for="{{ form.generate_gradcam.id_for_label }}" style="margin:0;">{{ form.generate_gradcam.label }}</label>
+      </div>
+
+      <button id="analyze-submit-btn" type="submit" class="btn btn-primary" style="width:100%;">
+        Classify &amp; Anchor on Blockchain
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Inference &amp; Integrity Pipeline</h2>
+      <span class="badge badge-neutral">{{ model_status.architecture }}</span>
+    </div>
+    <ol style="padding-left:20px;color:#334155;font-size:14px;line-height:1.7;">
+      <li><strong>Image Validation:</strong> Rejects corrupted/blank frames and converts to RGB using <code>ml-model/src/preprocessing.py</code>.</li>
+      <li><strong>Deterministic Preprocessing:</strong> Resizes to <code>{{ model_status.image_size }}&times;{{ model_status.image_size }}</code> with exact ImageNet normalization stored in your Colab checkpoint.</li>
+      <li><strong>EfficientNet-B0 Classification:</strong> Computes softmax probabilities across <code>Normal</code>, <code>Polyps</code>, <code>Esophagitis</code>, and <code>Ulcerative Colitis</code>.</li>
+      <li><strong>Grad-CAM Saliency:</strong> Highlights mucosal regions contributing most to the predicted class.</li>
+      <li><strong>Blockchain Anchoring:</strong> Computes the raw image SHA-256 and seals the diagnostic record into an HMAC-signed, chained block.</li>
+    </ol>
+  </div>
+</div>
+
+<div id="live-result-panel" class="card" style="display:none;"></div>
+{% endblock %}
