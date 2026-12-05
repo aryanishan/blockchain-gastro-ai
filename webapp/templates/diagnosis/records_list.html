@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Clinical Records — Blockchain Gastro AI{% endblock %}
+{% block page_title %}Clinical Diagnosis Records{% endblock %}
+{% block page_subtitle %}Searchable archive of endoscopic AI predictions and clinician reviews{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+    <div style="flex:2;min-width:220px;">
+      <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Search (Case Code, Patient Ref, SHA-256)</label>
+      <input type="text" name="q" value="{{ query }}" class="form-input" placeholder="e.g., GI-A1B2 or PT-2026">
+    </div>
+    <div style="flex:1;min-width:160px;">
+      <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Predicted Class</label>
+      <select name="class" class="form-input">
+        <option value="">All Classes</option>
+        {% for cls in TARGET_CLASSES %}
+          <option value="{{ cls }}" {% if cls_filter == cls %}selected{% endif %}>{{ cls }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:160px;">
+      <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Review Status</label>
+      <select name="status" class="form-input">
+        <option value="">All Statuses</option>
+        {% for val, label in review_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'diagnosis:records_list' %}" class="btn btn-secondary">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Case Code</th>
+          <th>Patient Ref</th>
+          <th>Predicted Class</th>
+          <th>Confidence</th>
+          <th>Review Status</th>
+          <th>Image SHA-256</th>
+          <th>Block #</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in page_obj %}
+        <tr>
+          <td><a href="{% url 'diagnosis:record_detail' rec.id %}"><strong>{{ rec.case_code }}</strong></a></td>
+          <td>{{ rec.patient_ref }}</td>
+          <td><span class="badge badge-info">{{ rec.predicted_class }}</span></td>
+          <td>{{ rec.confidence|floatformat:3 }}</td>
+          <td>
+            {% if rec.review_status == 'confirmed' %}
+              <span class="badge badge-ok">Confirmed</span>
+            {% elif rec.review_status == 'overridden' %}
+              <span class="badge badge-violet">Overridden ({{ rec.effective_class }})</span>
+            {% elif rec.review_status == 'flagged' %}
+              <span class="badge badge-danger">Flagged</span>
+            {% else %}
+              <span class="badge badge-warn">Pending</span>
+            {% endif %}
+          </td>
+          <td class="mono">{{ rec.image_sha256|truncatechars:16 }}</td>
+          <td class="mono">#{{ rec.blockchain_block_index|default:"—" }}</td>
+          <td>{{ rec.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No matching clinical records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:13px;color:#64748b;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div style="display:flex;gap:8px;">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&class={{ cls_filter }}&status={{ status_filter }}">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ query }}&class={{ cls_filter }}&status={{ status_filter }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
