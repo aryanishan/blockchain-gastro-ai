@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Profile & Access Log — Blockchain Gastro AI{% endblock %}
+{% block page_title %}User Profile &amp; Traceable Access History{% endblock %}
+{% block page_subtitle %}Role permissions and personal audit trail{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2>Account Details</h2></div>
+    <p><strong>Username:</strong> {{ user.username }}</p>
+    <p><strong>Full Name:</strong> {{ user.get_full_name|default:"—" }}</p>
+    <p><strong>Role:</strong> <span class="badge badge-info">{{ user.get_role_display }}</span></p>
+    <p><strong>Institution:</strong> {{ user.institution|default:"—" }}</p>
+    <p><strong>Department:</strong> {{ user.department|default:"—" }}</p>
+    <p><strong>License / ID:</strong> {{ user.license_id|default:"—" }}</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Recent Personal Activity</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Time (UTC)</th><th>Action</th><th>Resource</th><th>IP</th></tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+            <td><span class="badge badge-neutral">{{ log.action }}</span></td>
+            <td>{{ log.resource_type }} {{ log.resource_id|truncatechars:12 }}</td>
+            <td class="mono">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">No access events recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
