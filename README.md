@@ -4,7 +4,7 @@ A secure AI-powered healthcare framework that uses deep learning to classify gas
 ## Project Title
 **A Secure Blockchain-Enabled Deep Learning Framework for Gastrointestinal Disease Classification and Clinical Data Management**
 
-> **Scope of Current Implementation:** This repository currently implements the complete **Deep Learning & Data Pipeline** component (`ml-model/`, `notebooks/`, `docs/`). Blockchain smart contracts, FastAPI backend, and React frontend components are intentionally deferred for subsequent phases.
+> **Scope of Current Implementation:** This repository includes the complete **Deep Learning & Data Pipeline** (`ml-model/`, `notebooks/`, `docs/`) and the **Python + Django Full-Stack Web Application** (`webapp/`), providing EfficientNet-B0 endoscopic image inference, Grad-CAM localization, Colab checkpoint management, role-based clinician access, and a SHA-256 + HMAC cryptographic blockchain integrity ledger.
 
 ---
 
@@ -28,6 +28,16 @@ blockchain-gastro-ai/
 │   │   ├── evaluate.py
 │   │   └── predict.py
 │   └── requirements.txt
+├── webapp/
+│   ├── manage.py
+│   ├── requirements.txt
+│   ├── gastro_ai/          # Django settings, URLs, WSGI/ASGI
+│   ├── apps/
+│   │   ├── accounts/       # Role-based clinician/researcher/auditor auth
+│   │   ├── diagnosis/      # EfficientNet-B0 inference, Grad-CAM, case records & REST API
+│   │   └── blockchain/     # SHA-256 + HMAC integrity ledger & traceable access logs
+│   ├── templates/          # Django HTML frontend
+│   └── static/             # CSS & interactive JS
 ├── docs/
 │   ├── dataset_documentation.md
 │   └── model_documentation.md
@@ -81,6 +91,32 @@ result = predict_image(
 )
 print(result["predicted_class"], result["confidence"])
 ```
+
+---
+
+## Web Application (Python + Django)
+
+The `webapp/` directory provides a full-stack **Python + Django** clinical portal and REST API backed by the `ml-model/src/` EfficientNet-B0 pipeline:
+
+1. **Create and activate a virtual environment, then install dependencies:**
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r webapp\requirements.txt
+   ```
+2. **Initialize the database and create an initial account:**
+   ```powershell
+   python webapp\manage.py makemigrations accounts diagnosis blockchain
+   python webapp\manage.py migrate
+   python webapp\manage.py createsuperuser
+   ```
+3. **Load your Google Colab-trained checkpoint (`best_efficientnet_b0.pt`):**
+   - Copy `/content/checkpoints/best_efficientnet_b0.pt` from Google Colab into `checkpoints\best_efficientnet_b0.pt`, **or** upload it directly from the browser on the **Model & Colab Checkpoint** page (`/model-status/`).
+4. **Run the Django server:**
+   ```powershell
+   python webapp\manage.py runserver
+   ```
+   Open `http://127.0.0.1:8000/`.
 
 ---
 
