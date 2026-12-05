@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Blockchain Gastro AI{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">GI</div>
+      <div>
+        <div class="brand-title">Gastro AI Ledger</div>
+        <div class="brand-sub">EfficientNet-B0 + SHA-256</div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'diagnosis:dashboard' %}">
+        Clinical Dashboard
+      </a>
+      <a class="nav-item {% if request.resolver_match.url_name == 'analyze' %}active{% endif %}" href="{% url 'diagnosis:analyze' %}">
+        Analyze Endoscopy
+      </a>
+      <a class="nav-item {% if 'record' in request.resolver_match.url_name|default:'' %}active{% endif %}" href="{% url 'diagnosis:records_list' %}">
+        Clinical Records
+      </a>
+      <a class="nav-item {% if request.resolver_match.app_name == 'blockchain' %}active{% endif %}" href="{% url 'blockchain:ledger' %}">
+        Blockchain Ledger
+      </a>
+      <a class="nav-item {% if request.resolver_match.url_name == 'model_status' %}active{% endif %}" href="{% url 'diagnosis:model_status' %}">
+        Model &amp; Colab Checkpoint
+      </a>
+      <a class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">
+        Profile &amp; Access Log
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      {% if user.is_authenticated %}
+        <div class="user-chip">
+          <strong>{{ user.get_full_name|default:user.username }}</strong>
+          <span>{{ user.get_role_display }}</span>
+        </div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm" style="width:100%;">Sign Out</button>
+        </form>
+      {% endif %}
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>{% block page_title %}Blockchain Gastro AI{% endblock %}</h1>
+        <p>{% block page_subtitle %}Gastrointestinal Endoscopy Classification &amp; Immutable Clinical Audit{% endblock %}</p>
+      </div>
+      <div class="status-pills">
+        {% if MODEL_CHECKPOINT_READY %}
+          <span class="badge badge-ok">EfficientNet-B0 Checkpoint Loaded</span>
+        {% else %}
+          <a href="{% url 'diagnosis:model_status' %}" class="badge badge-warn">Checkpoint Needed (.pt)</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="content-body">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'warning' %}alert-warning{% else %}alert-success{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+
+      <div class="disclaimer-banner">
+        <strong>Clinical Research Disclaimer:</strong> {{ CLINICAL_DISCLAIMER }}
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
