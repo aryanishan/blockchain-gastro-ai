@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — Blockchain Gastro AI</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width:520px;">
+    <h1 style="margin:0 0 6px;font-size:20px;">Create Clinical / Research Account</h1>
+    <p style="margin:0 0 18px;font-size:13px;color:#64748b;">All account registrations are recorded for traceable access governance.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <div style="color:#be123c;font-size:12px;margin-top:4px;">{{ field.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary" style="width:100%;">Register &amp; Sign In</button>
+    </form>
+
+    <p style="margin-top:16px;font-size:13px;color:#64748b;text-align:center;">
+      Already registered? <a href="{% url 'accounts:login' %}">Sign in</a>
+    </p>
+  </div>
+</div>
+</body>
+</html>
